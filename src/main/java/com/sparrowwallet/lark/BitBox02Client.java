@@ -794,8 +794,23 @@ public class BitBox02Client extends HardwareClient {
                 .setDepth(ByteString.copyFrom(ByteBuffer.allocate(1).put((byte)xpub.getKey().getDepth()).array())).build();
     }
 
-    private Btc.BTCCoin getCoin() {
-        return Network.get() == Network.MAINNET ? Btc.BTCCoin.BTC : Btc.BTCCoin.TBTC;
+    private Btc.BTCCoin getCoin() throws DeviceException {
+        Btc.BTCCoin coin = bitBox02Coin(Coin.get(), Network.get());
+        if(coin == null) {
+            throw new DeviceException("The BitBox02 cannot sign " + Coin.get().toDisplayString() + ": its firmware supports only Bitcoin and Litecoin.");
+        }
+        return coin;
+    }
+
+    /**
+     * The BitBox02 coin for a wallet's coin, or null where the firmware has none. It knows Bitcoin and Litecoin; of
+     * this app's coins only Litecoin, so the merge-mined Scrypt coins cannot be signed on it.
+     */
+    static Btc.BTCCoin bitBox02Coin(Coin coin, Network network) {
+        if(coin != Coin.LITECOIN) {
+            return null;
+        }
+        return network == Network.MAINNET ? Btc.BTCCoin.LTC : Btc.BTCCoin.TLTC;
     }
 
     @Override
