@@ -644,7 +644,8 @@ public class TrezorClient extends HardwareClient {
 
             TrezorMessageBitcoin.GetPublicKey getPublicKey = TrezorMessageBitcoin.GetPublicKey.newBuilder()
                     .addAllAddressN(KeyDerivation.parsePath("m/44'/1'/0'").stream().map(ChildNumber::i).toList())
-                    .setCoinName(trezorDevice.getCoinName(Network.TESTNET))
+                    //Only prompts for the PIN: Bitcoin testnet is defined on every Trezor, whatever the wallet's coin
+                    .setCoinName("Testnet")
                     .setShowDisplay(false)
                     .setScriptType(TrezorMessageBitcoin.InputScriptType.SPENDADDRESS)
                     .build();

@@ -388,8 +388,26 @@ public class TrezorDevice implements Closeable, ProtocolCallbacks {
         return true;
     }
 
-    public String getCoinName(Network network) {
-        return network == Network.MAINNET ? "Litecoin" : "Testnet";
+    /** The firmware's name for the wallet's chain; a wallet of a coin the firmware does not define is refused. */
+    public String getCoinName(Network network) throws DeviceException {
+        String coinName = trezorCoinName(Coin.get(), network);
+        if(coinName == null) {
+            throw new DeviceException("A Trezor cannot sign " + Coin.get().toDisplayString() + (network == Network.MAINNET ? "" : " on " + network.toDisplayString())
+                    + ": among this app's coins its firmware supports only Litecoin and Dogecoin (mainnet).");
+        }
+        return coinName;
+    }
+
+    /**
+     * The coin_name Trezor firmware uses for a coin and network (trezor-firmware common/defs/bitcoin), or null where it
+     * has none. It defines Litecoin, Litecoin Testnet and Dogecoin; no Dogecoin testnet and none of the other Scrypt coins.
+     */
+    static String trezorCoinName(Coin coin, Network network) {
+        return switch(coin) {
+            case LITECOIN -> network == Network.MAINNET ? "Litecoin" : "Litecoin Testnet";
+            case DOGECOIN -> network == Network.MAINNET ? "Dogecoin" : null;
+            default -> null;
+        };
     }
 
     public <T extends Message> T call(Message message, Class<T> toValueType) throws DeviceException {
