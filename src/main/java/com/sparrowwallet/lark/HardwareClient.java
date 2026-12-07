@@ -155,12 +155,34 @@ public abstract class HardwareClient {
     }
 
     protected Optional<ScriptType> getScriptType(String addressPath) {
+        return scriptTypeOf(addressPath);
+    }
+
+    /**
+     * The script type whose account path the address path sits under, whatever coin type the path carries.
+     * ScriptType.getAccount(path, true) only recognises Bitcoin's coin types (0' and 1'), so under Litecoin's 2' or
+     * Dogecoin's 3' it found nothing and every message was signed as P2PKH.
+     */
+    static Optional<ScriptType> scriptTypeOf(String addressPath) {
         List<ChildNumber> keypath = KeyDerivation.parsePath(addressPath);
         if(keypath.size() > 2) {
             keypath = keypath.subList(0, keypath.size() - 2);
         }
-        String accountPath = KeyDerivation.writePath(keypath);
-        return Arrays.stream(ScriptType.ADDRESSABLE_TYPES).filter(scriptType -> scriptType.getAccount(accountPath, true) > -1).findFirst();
+        List<ChildNumber> accountPath = keypath;
+        return Arrays.stream(ScriptType.ADDRESSABLE_TYPES).filter(scriptType -> isAccountOf(scriptType, accountPath)).findFirst();
+    }
+
+    private static boolean isAccountOf(ScriptType scriptType, List<ChildNumber> accountPath) {
+        if(accountPath.size() < 3) {
+            return false;
+        }
+
+        List<ChildNumber> expected = new ArrayList<>(scriptType.getDefaultDerivation(accountPath.get(2).num()));
+        if(expected.size() != accountPath.size()) {
+            return false;
+        }
+        expected.set(1, accountPath.get(1));
+        return expected.equals(accountPath);
     }
 
     /**
