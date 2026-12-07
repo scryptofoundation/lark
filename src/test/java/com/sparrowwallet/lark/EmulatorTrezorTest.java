@@ -73,6 +73,19 @@ public class EmulatorTrezorTest {
         assertSignsMessage("m/49'/2'/0'");
     }
 
+    /**
+     * Trezor's Litecoin definition has no Taproot. The firmware gives the account key at m/86'/2'/0', but answers
+     * "Forbidden key path" when asked to show an address there, so a Litecoin Taproot wallet cannot use a Trezor.
+     */
+    @Test
+    public void litecoinTaprootAddressIsRefusedByTheFirmware() throws Exception {
+        Coin.set(Coin.LITECOIN);
+        Keystore expected = expected("m/86'/2'/0'");
+        assertArrayEquals(expected.getExtendedPublicKey().getKey().getPubKey(), client.getPubKeyAtPath("m/86'/2'/0'").getKey().getPubKey());
+        DeviceException e = assertThrows(DeviceException.class, () -> client.displaySinglesigAddress("m/86'/2'/0'/0/0", ScriptType.P2TR));
+        assertTrue(e.getMessage().contains("Forbidden key path"), e.getMessage());
+    }
+
     @Test
     public void litecoinLegacy() throws Exception {
         Coin.set(Coin.LITECOIN);
