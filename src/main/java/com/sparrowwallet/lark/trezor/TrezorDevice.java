@@ -53,11 +53,22 @@ public class TrezorDevice implements Closeable, ProtocolCallbacks {
      * @throws DeviceException if device cannot be opened
      */
     public TrezorDevice(Device device, TrezorUI trezorUI, TrezorModel trezorModel, TrezorNoiseConfig credentialStore) throws DeviceException {
+        this(new UsbTransport(device), trezorUI, trezorModel, credentialStore);
+    }
+
+    /**
+     * Create TrezorDevice over a transport that is already open, with automatic protocol detection.
+     * The USB constructor uses it; so do the emulator tests, which reach the device over UDP.
+     *
+     * @param transport The open transport
+     * @param trezorUI User interaction callbacks
+     * @param trezorModel The Trezor model (may be null, will be detected from features)
+     * @param credentialStore Credential storage for THP pairing (may be null for default)
+     * @throws DeviceException if the protocol cannot be established
+     */
+    public TrezorDevice(Transport transport, TrezorUI trezorUI, TrezorModel trezorModel, TrezorNoiseConfig credentialStore) throws DeviceException {
         this.trezorUI = trezorUI;
         this.model = trezorModel;
-
-        // Create USB transport
-        UsbTransport transport = new UsbTransport(device);
 
         // Use factory to create appropriate protocol (V1 or V2)
         this.protocol = ProtocolFactory.createProtocol(transport, trezorUI, this, credentialStore);

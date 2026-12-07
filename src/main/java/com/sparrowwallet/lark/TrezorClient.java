@@ -80,6 +80,22 @@ public class TrezorClient extends HardwareClient {
         }
     }
 
+    /**
+     * For a subclass that reaches its device some other way than USB, and overrides {@link #openDevice()}.
+     */
+    protected TrezorClient(TrezorModel trezorModel) {
+        this.device = null;
+        this.busNumber = 0;
+        this.trezorModel = trezorModel;
+    }
+
+    /**
+     * Opens the device for one operation. The caller closes it.
+     */
+    protected TrezorDevice openDevice() throws DeviceException {
+        return new TrezorDevice(device, new PassphraseUI(passphrase), trezorModel, noiseConfig);
+    }
+
     private void prepareDevice(TrezorDevice trezorDevice) throws DeviceException {
         trezorDevice.refreshFeatures();
         if(trezorDevice.getModel() == TrezorModel.T1B1 || trezorDevice.getModel() == TrezorModel.KEEPKEY || trezorDevice.getModel() == TrezorModel.ONEKEY_CLASSIC_1S) {
@@ -143,7 +159,7 @@ public class TrezorClient extends HardwareClient {
 
     @Override
     void initializeMasterFingerprint() throws DeviceException {
-        try(TrezorDevice trezorDevice = new TrezorDevice(device, new PassphraseUI(passphrase), trezorModel, noiseConfig)) {
+        try(TrezorDevice trezorDevice = openDevice()) {
             prepareDevice(trezorDevice);
         }
     }
@@ -154,7 +170,7 @@ public class TrezorClient extends HardwareClient {
 
     @Override
     ExtendedKey getPubKeyAtPath(String path) throws DeviceException {
-        try(TrezorDevice trezorDevice = new TrezorDevice(device, new PassphraseUI(passphrase), trezorModel, noiseConfig)) {
+        try(TrezorDevice trezorDevice = openDevice()) {
             checkUnlocked(trezorDevice);
             TrezorMessageBitcoin.PublicKey publicKey = trezorDevice.getPublicNode(Network.get(), KeyDerivation.parsePath(path));
             return ExtendedKey.fromDescriptor(publicKey.getXpub());
@@ -174,7 +190,7 @@ public class TrezorClient extends HardwareClient {
      */
     @Override
     PSBT signTransaction(PSBT psbt) throws DeviceException {
-        try(TrezorDevice trezorDevice = new TrezorDevice(device, new PassphraseUI(passphrase), trezorModel, noiseConfig)) {
+        try(TrezorDevice trezorDevice = openDevice()) {
             checkUnlocked(trezorDevice);
 
             int passes = 1;
@@ -536,7 +552,7 @@ public class TrezorClient extends HardwareClient {
 
     @Override
     String signMessage(String message, String path) throws DeviceException {
-        try(TrezorDevice trezorDevice = new TrezorDevice(device, new PassphraseUI(passphrase), trezorModel, noiseConfig)) {
+        try(TrezorDevice trezorDevice = openDevice()) {
             checkUnlocked(trezorDevice);
 
             TrezorMessageBitcoin.InputScriptType scriptType = TrezorMessageBitcoin.InputScriptType.SPENDADDRESS;
@@ -553,7 +569,7 @@ public class TrezorClient extends HardwareClient {
 
     @Override
     String displaySinglesigAddress(String path, ScriptType scriptType) throws DeviceException {
-        try(TrezorDevice trezorDevice = new TrezorDevice(device, new PassphraseUI(passphrase), trezorModel, noiseConfig)) {
+        try(TrezorDevice trezorDevice = openDevice()) {
             checkUnlocked(trezorDevice);
 
             TrezorMessageBitcoin.InputScriptType inputScriptType = switch(scriptType) {
@@ -575,7 +591,7 @@ public class TrezorClient extends HardwareClient {
 
     @Override
     String displayMultisigAddress(OutputDescriptor outputDescriptor) throws DeviceException {
-        try(TrezorDevice trezorDevice = new TrezorDevice(device, new PassphraseUI(passphrase), trezorModel, noiseConfig)) {
+        try(TrezorDevice trezorDevice = openDevice()) {
             checkUnlocked(trezorDevice);
 
             List<TrezorMessageBitcoin.MultisigRedeemScriptType.HDNodePathType> pubkeys = new ArrayList<>();
@@ -624,7 +640,7 @@ public class TrezorClient extends HardwareClient {
 
     @Override
     public boolean promptPin() throws DeviceException {
-        try(TrezorDevice trezorDevice = new TrezorDevice(device, new PassphraseUI(passphrase), trezorModel, noiseConfig)) {
+        try(TrezorDevice trezorDevice = openDevice()) {
             try {
                 prepareDevice(trezorDevice);
             } catch(DeviceNotReadyException e) {
@@ -661,7 +677,7 @@ public class TrezorClient extends HardwareClient {
             throw new IllegalArgumentException("Non-numeric PIN provided");
         }
 
-        try(TrezorDevice trezorDevice = new TrezorDevice(device, new PassphraseUI(passphrase), trezorModel, noiseConfig)) {
+        try(TrezorDevice trezorDevice = openDevice()) {
             Message message = trezorDevice.callRaw(TrezorMessageCommon.PinMatrixAck.newBuilder().setPin(pin).build());
             if(message instanceof TrezorMessageCommon.Failure) {
                 TrezorMessageManagement.Features features = trezorDevice.refreshFeatures();
@@ -692,7 +708,7 @@ public class TrezorClient extends HardwareClient {
             passphrase = "";
         }
 
-        try(TrezorDevice trezorDevice = new TrezorDevice(device, new PassphraseUI(passphrase), trezorModel, noiseConfig)) {
+        try(TrezorDevice trezorDevice = openDevice()) {
             checkUnlocked(trezorDevice);
 
             try {
